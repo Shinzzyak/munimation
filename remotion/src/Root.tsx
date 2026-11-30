@@ -4,6 +4,7 @@ import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
 import { ShipsShort, SHIPS_FRAMES } from "./videos/ships/Ships";
 import { TestBox } from "./videos/testbox/TestBox";
 import { MographTest, MOGRAPH_TEST_FRAMES } from "./videos/mograph-test/MographTest";
+import { Ps61Short, PS61_FRAMES } from "./videos/ps61/Ps61Short";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -40,6 +41,14 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="Ps61Short"
+        component={Ps61Short}
+        durationInFrames={PS61_FRAMES}
+        fps={30}
+        width={720}
+        height={1280}
       />
     </>
   );

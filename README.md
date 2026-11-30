@@ -42,6 +42,25 @@ sempat wrap dan sudah diperbaiki sebelum render. Detail:
 `remotion/src/videos/mograph-test/MOGRAPH-TEST.md`, script lane di
 `colab-render/mograph-test/`.
 
+### Video Ps61Short — promo orisinal Pro Strategy V6.1 (30 Nov 2026 malam)
+
+Avres: "Coba bikin, yang bener bener hasil belajar kamu, tanpa copas" —
+dengan musik kirimannya. **Komposisi baru `Ps61Short` (1000 frame, 30 fps,
+720×1280, 33,3 dtk):** 7 scene dari NOL, semua perangkat motion dari studi
+(R1 coret→wipe, R2 headline 12f, R3 ketik pill 1 karakter/2f, R4 candle 5f,
+R5 checklist, R6 carousel, R8 slam "A+", R10 Trans 15f, R11 WaveBar +
+push-in, R12 dots morph). Primitif baru lokal `kit-ps61.tsx` (Strike,
+TypePill, Candle, DotsMorph, WaveBar, WordRow) — skill tidak diubah.
+Palet beda dari V4: cyan #22d3ee (bukan emas). Semua copy dari `guide.txt`
+(Bab 3–4, 9–10); kalimat/layout V4 TIDAK dipakai; PF/Max DD tidak tampil
+(hanya "patokan sehat" Bab 10). Stills QA 7/7 GO; satu defect ketemu dan
+diperbaiki (headline S2 64→48px karena overflow 906,8px > 720px). Render
+Colab T4 4 lane (250f/lane, ~1,2 dtk/f, 4/4 VERIFY PASS, 0 sesi aktif),
+concat 1000f tepat + mux mp3 asli → `ps61-final.mp4`. QA file jadi:
+center near_static **3,61%** (target < 5% tercapai; tes kit 16,81%).
+Detail: `remotion/src/videos/ps61/PS61.md`, script lane di
+`colab-render/ps61/`.
+
 ### Studi motion 4 video referensi (30 Nov 2026 malam)
 
 Avres kirim 4 video, perintah: belajar motion dari sini. Koreksi penting:
