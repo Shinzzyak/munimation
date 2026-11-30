@@ -42,6 +42,25 @@ sempat wrap dan sudah diperbaiki sebelum render. Detail:
 `remotion/src/videos/mograph-test/MOGRAPH-TEST.md`, script lane di
 `colab-render/mograph-test/`.
 
+### Studi motion 4 video referensi (30 Nov 2026 malam)
+
+Avres kirim 4 video, perintah: belajar motion dari sini. Koreksi penting:
+**hanya 1 dari 4 yang XAUUSD** — V1 iklan coding-AI "Clawd", V2 iklan
+Google Gemini "AI Mode", V3 lyric video anime, V4 promo XAUUSD
+"PRO STRATEGY V6.1". Justru itu yang bikin studi ini berharga: perangkat
+motion-nya sama lintas genre. Hasil: `research/xauusd-motion-study/
+STUDY.md` (R1–R12 berkode + tabel scene per video + metrik). Temuan
+terkuat: coret merah 10 frame → tebal jadi bar → wipe 15 frame (V1+V4,
+belum ada di kit); ketik di pill 1 karakter/2 frame (11–16 karakter/dtk,
+V1/V2/V4); candle tumbuh scaleY 5 frame + checklist 1 baris/5 frame
+(pasangan "bukti" V4); **V4 near_static 0,00% full DAN center** (waveform
++ push-in tak pernah berhenti) vs tes kit kita 14,29%/16,81% — target
+build berikut: center near_static < 5%; tidak ada VO di keempat video
+(musik saja). Tiga prioritas build: R1 (Strike→wipe), R4+R5 (Candle +
+checklist), R10 (overlap `Trans` 8→15 frame). Frame 1 fps, audio, dan
+transkrip tetap lokal (tidak ikut push); yang ikut: STUDY.md + 4 contact
+sheet + 19 strip 6 fps.
+
 ### Update ketiga — film 3D v3 (25 Nov 2026 malam)
 
 Setelah `ships-3d-v2.mp4` jadi, Avres menilai 4 hal masih kalah dari
