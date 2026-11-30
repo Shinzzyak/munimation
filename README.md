@@ -21,6 +21,27 @@ Dua video yang dihasilkan dari kerja ini:
 
 ## Yang baru — 25 Nov 2026 (update kedua)
 
+### Update terbaru — tes kit mograph kinetic (30 Nov 2026)
+
+Avres kirim 6 file materi motion + perintah belajar motion. Skill
+`kinetic-mograph-master` terinstall (`~/workspace/custom-skills/
+local-kinetic-mograph/`): fisika Additive Keyframe Overlapping (gerak
+kamera berikut mulai di 65–84% gerak sebelumnya, kecepatan total tidak
+pernah 0), kit `mograph_kit.tsx` (`evalCamChain`, `Row`, `Tile`, `Trans`,
+`LiveWaveform`), QA tool (`sheet` + `metrics` full-frame & center-crop).
+**Tes video pertama jadi:** komposisi `MographTest` (12 dtk, 360 frame,
+1080×1920) — Scene A tipografi kinetik GERAK / TIDAK PERNAH / BERHENTI,
+Scene B demo kamera estafet 3 gerak, Scene C MOTION ADALAH SISTEM +
+waveform. Render Colab T4 **4 lane** (semua akun, 90 frame/lane,
+~1,2 dtk/frame, semua chunk VERIFY PASS), concat 360 frame tepat + mux
+bed sine pad → `mograph-test.mp4`. QA tool sendiri: near_static 14,29%
+(full) / 16,81% (center) — gerakan kontinu; nol frame blank, nol
+black-flash. Catatan jujur: dissolve `Trans` 8 frame bikin teks Scene A
+hantu di atas Scene B (cara kerja kit, bukan error render); judul Scene B
+sempat wrap dan sudah diperbaiki sebelum render. Detail:
+`remotion/src/videos/mograph-test/MOGRAPH-TEST.md`, script lane di
+`colab-render/mograph-test/`.
+
 ### Update ketiga — film 3D v3 (25 Nov 2026 malam)
 
 Setelah `ships-3d-v2.mp4` jadi, Avres menilai 4 hal masih kalah dari
