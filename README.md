@@ -21,6 +21,31 @@ Dua video yang dihasilkan dari kerja ini:
 
 ## Yang baru — 25 Nov 2026 (update kedua)
 
+### Studi skill vscode-lyric-studio (3 Des 2026)
+
+Avres kirim repo baru + perintah belajar dulu. Skill `vscode-lyric-studio`
+v1.4.0 (MIT, 13★) — studio mandiri buat video lirik lagu yang tampil
+sebagai kode TypeScript asli diketik di VS Code 3D (monitor OLED
+melengkung, hitam `#000000`, kamera makro whip/zolly/snapOut/float,
+ghost text Copilot, popup IntelliSense, Live Replace, Terminal Dive),
+master 1080×1920 @ 120fps lalu di-master ke TikTok HD 60fps. Lirik
+verbatim kiri-ke-kanan dijaga linter Quality Gate v2.2. **Hasil belajar:**
+`research/vscode-lyric-studio/STUDY.md` (372 baris, murni hasil baca —
+tidak ada script/engine yang dijalankan): cara kerja engine deterministik
+pre-bake + interpolasi, format `choreography.js` lengkap, aturan linter,
+pipeline LRCLIB + Whisper `--prompt`, delivery TikTok (`tiktok_prep`,
+tmix 2:1, H.264 L4.2, aq-mode 3, FastStart, < 72 MB). **Pemetaan ke
+pipeline kita:** tiga opsi — A pakai apa adanya (butuh proof test 10 dtk
+di 1 lane Colab: Playwright + WebGL2 GPU belum terbukti; script render
+tidak dukung chunking frame), B port ke Remotion (mahal, kehilangan
+sebagian tampilan), C curi aturannya saja (delivery `tiktok_prep` +
+doktrin kamera + pola LRCLIB/Whisper). Rekomendasi: **C sekarang, A
+berikutnya dengan proof test dulu.** Satu koreksi dari verifikasi
+langsung: `MONITOR_CURVE_K` di kode = 0.00034, dokumen menulis 0.00028
+(tidak cocok). **Remotion sudah terinstall** (4.0.535, dicek 3 Des:
+still TestBox jadi 1080×1920) — "install remotion" sudah beres tanpa
+install ulang.
+
 ### Update terbaru — tes kit mograph kinetic (30 Nov 2026)
 
 Avres kirim 6 file materi motion + perintah belajar motion. Skill
