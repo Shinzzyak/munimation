@@ -244,8 +244,8 @@ export const Trans: React.FC<{
   children: React.ReactNode;
 }> = ({f, dur, overlap = 8, children}) => {
   if (f < -2 || f > dur + overlap + 2) return null;
-  const inP = interpolate(f, [0, overlap], [0, 1], {easing: EZ.amOut, ...CLAMP});
-  const outP = interpolate(f, [dur - overlap, dur], [0, 1], {easing: EZ.amMid, ...CLAMP});
+  const inP = overlap > 0 ? interpolate(f, [0, overlap], [0, 1], {easing: EZ.amOut, ...CLAMP}) : (f >= 0 ? 1 : 0);
+  const outP = overlap > 0 ? interpolate(f, [dur - overlap, dur], [0, 1], {easing: EZ.amMid, ...CLAMP}) : 0;
   const opacity = inP; // Scene lama tetap opaque saat keluar!
   const blur = (1 - inP) * 10 + outP * 10;
   const scale = 1 + outP * 0.04;

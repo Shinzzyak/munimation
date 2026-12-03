@@ -87,6 +87,20 @@ Mux pertama `-shortest` memotong 3 frame (2599) — mux ulang tanpa `-shortest`
 sendiri). Detail: `lyric-videos/sekian-terima-kasih/SEKIAN.md`, script lane
 di `colab-render/lyric-rangga/`.
 
+**Kinetic Mograph Master V7 (4 Des 2026 dini hari):** Avres kirim zip
+`kinetic-mograph-master-v7-full` — skill all-in-one: routing modular
+(promo domain-first + selingan Sub-Skill A/B, lyric = Sub-Skill A penuh,
+kartun = Sub-Skill B), 5 Hukum Anti-AI-Slop (edge density ≤5,5%, saturasi
+<20%, readcheck `(huruf/15+1.5)` dtk, -14 LUFS, on-twos), 4 kurva kamera AE,
+QA CENTER near_static ≤6,0%. 6 referensi baru, termasuk Sub-Skill A (3D OLED
+lyric, integrasi vscode-lyric-studio) + Sub-Skill B1/B2 (kartun 2D boiling
+ink + diorama 3D). Satu-satunya perubahan kode: guard `overlap=0` di `Trans`
+(diterapkan ke skill + copy Remotion; still MographTest f150 PASS, tanpa
+regresi). `tiktok_prep.mjs` di v7 byte-identik dengan delivery standar kita.
+Catatan: subskill lyric menulis curve 0.00028 (kode: 0.00034 — kode yang
+benar, sama seperti koreksi STUDY.md) dan perintah linter-nya garbled.
+Skill lengkap di `kinetic-mograph-master/`.
+
 ### Update terbaru — tes kit mograph kinetic (30 Nov 2026)
 
 Avres kirim 6 file materi motion + perintah belajar motion. Skill
