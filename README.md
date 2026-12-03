@@ -46,6 +46,20 @@ langsung: `MONITOR_CURVE_K` di kode = 0.00034, dokumen menulis 0.00028
 still TestBox jadi 1080×1920) — "install remotion" sudah beres tanpa
 install ulang.
 
+**Opsi C dieksekusi (3 Des 2026 malam):** `tiktok_prep.mjs` jadi langkah
+delivery standar — dites di dua master: `mograph-test.mp4` → TikTok HD
+60fps 1080×1920, 720 frame, High L4.2, fastStart OK, 2,52 MB; `ps61-final.mp4`
+(720×1280, di-upscale) → 2000 frame, High L4.2, fastStart OK, 13,85 MB,
+dicek ulang ffprobe independen. Doktrin kamera masuk kit: `EZ.snapOut`
+(port kurva `1 − 2^(−7,2t)`) + `zollyPair()` (analog 2D dolly-zoom:
+subjek scale-up, background counter-scale) di
+`remotion/src/videos/mograph-test/kit.tsx` — still MographTest f150
+di-render ulang, header "KAMERA ESTAFET" tetap bersih. Dokumen baru:
+`research/vscode-lyric-studio/DELIVERY.md` (perintah + spec terverifikasi),
+`QA-CHECKLIST.md` (kuota linter v2.2 diadaptasi), `DOCTRINE.md` (4 kurva
++ aturan impact/drift). Proof test Opsi A (10 dtk, 1 lane Colab) jalan
+terpisah — hasilnya menyusul.
+
 ### Update terbaru — tes kit mograph kinetic (30 Nov 2026)
 
 Avres kirim 6 file materi motion + perintah belajar motion. Skill

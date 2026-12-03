@@ -16,6 +16,9 @@ export const EZ = {
   amSmooth: Easing.bezier(0.42, 0.0, 0.498, 1.0), // Settle & drift halus
   amOut: Easing.bezier(0.42, 0.0, 0.0, 1.0), // Pop elemen cepat lalu melambat panjang
   whip: Easing.bezier(0.68, 0.0, 0.28, 1.0), // Whip-pan antar scene
+  // snapOut: ease-out eksponensial 1 - 2^(-7.2t), port langsung dari
+  // vscode-lyric-studio (dive pembuka & landing close-up dramatis).
+  snapOut: (t: number) => 1 - Math.pow(2, -7.2 * t),
 };
 
 /**
@@ -61,6 +64,30 @@ export const evalCamChain = (
     if (m.dr) r += add(f, m.s, m.e, m.dr, ez);
   }
   return {x, y, s, r};
+};
+
+/**
+ * Zolly (dolly-zoom) analog 2D — dari vscode-lyric-studio (Opsi C, 3 Des 2026).
+ * Aslinya: dist & fov berlawanan arah (dist 345→222 sementara fov 35→49).
+ * Di dunia 2D Remotion tidak ada fov — padanannya: subjek scale-up
+ * sementara background counter-scale + counter-translate, jadi framing
+ * subjek tetap tapi latar "bernapas". Pakai 1× per video, di kata
+ * emosional / momen klimaks. Mengembalikan pasangan transform untuk
+ * dua layer terpisah (subjek vs background).
+ */
+export const zollyPair = (
+  f: number,
+  start: number,
+  end: number,
+  strength = 0.12,
+  easing: (t: number) => number = EZ.amSym
+): {subjScale: number; bgScale: number; bgX: number} => {
+  const p = interpolate(f, [start, end], [0, 1], {easing, ...CLAMP});
+  return {
+    subjScale: 1 + strength * p,
+    bgScale: 1 - strength * 0.6 * p,
+    bgX: -320 * strength * p,
+  };
 };
 
 /** Hook frame lokal per scene agar tiap scene bisa ditulis mulai dari frame 0 */
