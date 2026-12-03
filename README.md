@@ -60,6 +60,22 @@ di-render ulang, header "KAMERA ESTAFET" tetap bersih. Dokumen baru:
 + aturan impact/drift). Proof test Opsi A (10 dtk, 1 lane Colab) jalan
 terpisah — hasilnya menyusul.
 
+**Proof test Opsi A — GO (3 Des 2026 malam):** engine lyric-studio terbukti
+render di Colab T4 dengan **GPU NVIDIA Tesla T4 asli** (probe 3 varian:
+default = SwiftShader CPU; `+ --use-gl=angle --use-angle=vulkan` = T4;
+gl-egl juga T4). Render 10 dtk (1200 frame @120fps) 100% dalam 326,5 dtk
+= **3,7 render-fps = 0,272 dtk/frame** — klaim penulis ~16 fps tidak
+terbukti (4,3× lebih lambat). Output `output_10s.mp4` terverifikasi:
+1080×1920, 120fps, 10,000 dtk, nb_frames = nb_read_frames = 1200, md5
+cocok lane+lokal. Frame dibaca dari file jadi: t=0 hitam pekat (bukaan
+wide sebelum ketikan pertama, by-design), t=5 PASS (macro VS Code + caret
+menyala + DOF), t=9,5 PASS (selectAt `"the siler|` sedang diketik).
+Patch wajib sebelum render penuh: (1) `launchArgs` += vulkan (tanpa ini
+SwiftShader), (2) `START_FRAME`/`END_FRAME` untuk chunking 4 lane.
+Estimasi full 36 dtk: ~19,5 menit 1 lane, ~5 menit/lane 4 lane. Sesi Colab
+0 aktif. Detail: `research/vscode-lyric-studio/PROOF-TEST.md`, script lane
+di `colab-render/lyric-prooftest/`.
+
 ### Update terbaru — tes kit mograph kinetic (30 Nov 2026)
 
 Avres kirim 6 file materi motion + perintah belajar motion. Skill
