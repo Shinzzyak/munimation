@@ -1,0 +1,209 @@
+{
+  "language": "id",
+  "words": [
+    {
+      "word": "Cinta",
+      "t0": 1.72,
+      "t1": 2.44,
+      "clamped": false
+    },
+    {
+      "word": "boleh",
+      "t0": 2.44,
+      "t1": 3.16,
+      "clamped": false
+    },
+    {
+      "word": "saja",
+      "t0": 3.16,
+      "t1": 3.94,
+      "clamped": false
+    },
+    {
+      "word": "mati,",
+      "t0": 3.94,
+      "t1": 5.0,
+      "clamped": false
+    },
+    {
+      "word": "tapi",
+      "t0": 5.26,
+      "t1": 5.54,
+      "clamped": false
+    },
+    {
+      "word": "Rangga",
+      "t0": 5.54,
+      "t1": 6.56,
+      "clamped": false
+    },
+    {
+      "word": "punya",
+      "t0": 6.56,
+      "t1": 7.26,
+      "clamped": false
+    },
+    {
+      "word": "jalan",
+      "t0": 7.26,
+      "t1": 7.96,
+      "clamped": false
+    },
+    {
+      "word": "sendiri",
+      "t0": 7.96,
+      "t1": 9.76,
+      "clamped": false
+    },
+    {
+      "word": "Di",
+      "t0": 10.37,
+      "t1": 10.72,
+      "clamped": true
+    },
+    {
+      "word": "salah",
+      "t0": 10.72,
+      "t1": 10.96,
+      "clamped": false
+    },
+    {
+      "word": "satu",
+      "t0": 10.96,
+      "t1": 11.4,
+      "clamped": false
+    },
+    {
+      "word": "media",
+      "t0": 11.4,
+      "t1": 11.8,
+      "clamped": false
+    },
+    {
+      "word": "itu",
+      "t0": 11.8,
+      "t1": 12.02,
+      "clamped": false
+    },
+    {
+      "word": "saya",
+      "t0": 12.02,
+      "t1": 12.18,
+      "clamped": false
+    },
+    {
+      "word": "dikatain",
+      "t0": 12.18,
+      "t1": 12.74,
+      "clamped": false
+    },
+    {
+      "word": "anak",
+      "t0": 12.74,
+      "t1": 13.22,
+      "clamped": false
+    },
+    {
+      "word": "haram",
+      "t0": 13.22,
+      "t1": 13.58,
+      "clamped": false
+    },
+    {
+      "word": "tau,",
+      "t0": 13.58,
+      "t1": 13.82,
+      "clamped": false
+    },
+    {
+      "word": "karena",
+      "t0": 13.98,
+      "t1": 14.08,
+      "clamped": false
+    },
+    {
+      "word": "anak",
+      "t0": 14.08,
+      "t1": 14.22,
+      "clamped": false
+    },
+    {
+      "word": "gak",
+      "t0": 14.22,
+      "t1": 14.34,
+      "clamped": false
+    },
+    {
+      "word": "pernah",
+      "t0": 14.34,
+      "t1": 14.54,
+      "clamped": false
+    },
+    {
+      "word": "ikut",
+      "t0": 14.54,
+      "t1": 14.8,
+      "clamped": false
+    },
+    {
+      "word": "kampanye",
+      "t0": 14.8,
+      "t1": 16.04,
+      "clamped": false
+    },
+    {
+      "word": "Tenang",
+      "t0": 16.04,
+      "t1": 16.56,
+      "clamped": false
+    },
+    {
+      "word": "saja",
+      "t0": 16.56,
+      "t1": 16.98,
+      "clamped": false
+    },
+    {
+      "word": "Pak",
+      "t0": 16.98,
+      "t1": 17.24,
+      "clamped": false
+    },
+    {
+      "word": "Prabowo,",
+      "t0": 17.24,
+      "t1": 17.86,
+      "clamped": false
+    },
+    {
+      "word": "saya",
+      "t0": 18.12,
+      "t1": 18.3,
+      "clamped": false
+    },
+    {
+      "word": "sudah",
+      "t0": 18.3,
+      "t1": 18.62,
+      "clamped": false
+    },
+    {
+      "word": "ada",
+      "t0": 18.62,
+      "t1": 18.98,
+      "clamped": false
+    },
+    {
+      "word": "di",
+      "t0": 18.98,
+      "t1": 19.2,
+      "clamped": false
+    },
+    {
+      "word": "sini",
+      "t0": 19.2,
+      "t1": 19.48,
+      "clamped": false
+    }
+  ]
+}

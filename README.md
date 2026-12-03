@@ -76,6 +76,17 @@ Estimasi full 36 dtk: ~19,5 menit 1 lane, ~5 menit/lane 4 lane. Sesi Colab
 0 aktif. Detail: `research/vscode-lyric-studio/PROOF-TEST.md`, script lane
 di `colab-render/lyric-prooftest/`.
 
+**Lagu pertama — "Sekian, Terima Kasih" (4 Des 2026 dini hari):** klip 21,68 dtk
+kiriman Avres, lagu The Jeblogs x Lealona (remix TikTok — baris 2–3 tidak ada
+di lirik resmi, dikonfirmasi Avres sebelum choreography ditulis). Choreography
+`sekian.ts` 13 baris, lint v2.2 **0 errors, 0 warnings**, QA contact-sheet GO.
+Render 4 lane T4, 2602 frame @120fps, 3,7–3,9 fps — koordinator pertama macet
+98 menit (exec `| tail` nggantung 51 menit), recovery selesai ~15 menit.
+Mux pertama `-shortest` memotong 3 frame (2599) — mux ulang tanpa `-shortest`
+→ 2602/2602. Final `sekian-final.mp4` terverifikasi (ffprobe + 3 frame dibaca
+sendiri). Detail: `lyric-videos/sekian-terima-kasih/SEKIAN.md`, script lane
+di `colab-render/lyric-rangga/`.
+
 ### Update terbaru — tes kit mograph kinetic (30 Nov 2026)
 
 Avres kirim 6 file materi motion + perintah belajar motion. Skill
