@@ -15,14 +15,14 @@ Pertimbangkan secara proaktif saat membuat video promo, SOP, trading/EA, otomasi
 
 ### Mode B — Mode Penuh 3D Curved OLED Coding Lyric Video
 Gunakan hanya bila user secara eksplisit meminta video lirik, edit *coding typography*, atau gaya VS Code 3D OLED:
-- Wajib pakai aturan optik, penulisan kode verbatim, dan Quality Gate `Quality Gate Linter (`references/subskill-vscode-oled-lyric.md`)` di bawah ini.
+- Wajib pakai aturan optik, penulisan kode verbatim, dan Quality Gate `tools/lint_choreography.mjs` di bawah ini.
 
 ---
 
 ## 2. Hukum Optik & Geometri 3D Curved OLED
 
 1. **Pure `#000000` Void & Zero Gradients**: Latar luar mutlak `#000000`, permukaan editor `#030406`, terminal `#040508`, sidebar `#050609`, divider `2px #161b24`. Tidak ada kabut abu-abu atau gradien neon generik.
-2. **Geometri Lengkung 1800R**: `curveZ(wx) = wx * wx * 0.00028` (sinkron antara focus solver kamera CPU dan vertex shader GPU agar fokus makro tetap terkunci pada sudut `yaw` ekstrem `±0.50 rad`).
+2. **Geometri Lengkung 1800R**: `curveZ(wx) = wx * wx * 0.00034` (sinkron antara focus solver kamera CPU dan vertex shader GPU agar fokus makro tetap terkunci pada sudut `yaw` ekstrem `±0.50 rad`).
 3. **Stack Post-Processing Sinema**:
    - **32-Tap `f/1.4` Bokeh DOF**: fokus ketat tepat pada posisi 3D kursor mengetik aktif + *rack-focus pull* saat transisi act.
    - **Tiffen Black Pro-Mist 1/4 + Kodak Vision3 Crimson Halation**: pendaran optik halus hanya di sorotan `hero` (`hero: 1.15–1.55`), tidak merusak hitam `#000000`.
@@ -56,6 +56,6 @@ Gunakan hanya bila user secara eksplisit meminta video lirik, edit *coding typog
 - **4 Kurva Kamera**: `snapOut` (opening dive / slam-out), `whip` (pergantian frasa/act), `zolly` (dolly-zoom `dist 345 -> 222` + `fov 35° -> 49°` di klimaks), `float` (Steadicam drift).
 - **Kerapatan Shot**: 1 shot tiap `1.2–2.0s` (tidak boleh ada jeda `> 2.5s` atau `< 0.30s`), dilarang mengulang nilai `|yaw|` / `pitch` / `impact` secara mekanis.
 - **Quality Gate Wajib (Mode B)**:
-  1. Jalankan `node Quality Gate Linter (`references/subskill-vscode-oled-lyric.md`) <choreography.js> --lyrics <official_lyrics.txt>` hingga `0` error.
+  1. Jalankan `node tools/lint_choreography.mjs <choreography.js> --lyrics <official_lyrics.txt>` hingga `0` error.
   2. Tangkap contact sheet `6x2` (`?capture=1` + `window.__seek(t)`) dan periksa visual (0 clipping IntelliSense, 0 kode masuk terminal, `#000000` bersih).
-  3. Render 120fps deterministik via Playwright + FFmpeg, lalu konversi ke TikTok HD 60fps via `node references/tiktok-hd-prep-mjs.md`.
+  3. Render 120fps deterministik via Playwright + FFmpeg, lalu konversi ke TikTok HD 60fps via `node tools/tiktok_prep.mjs`.

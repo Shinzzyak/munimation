@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Cangkir & Kunang-Kunang — Hand-Drawn 2D Cartoon Demo</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #1a1523; overflow: hidden; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1080" height="1920"></canvas>
+<script>
+// ============================================================================
+// HAND-DRAWN 2D CARTOON ENGINE (Helios + Lemo-Opuscar + Cartoon-3D-Short)
+// - 1080x1920 @ 24fps, Boiling ink on twos (12fps) with per-element RNG seeds
+// - Smooth 24fps camera & additive lighting (NEVER stepped!)
+// - Closed-form acting: emotions() squint-swap, eyes-first, jump() arc, arcs
+// - ZERO text: pure visual storytelling + painted comic marks (!, @, heart)
+// ============================================================================
+
+const W = 1080, H = 1920;
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+// ── Deterministic per-element hash & seeded RNG (no shared stream jitter!) ──
+function hashStr(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function rng(key, boilIdx = 0) {
+  return mulberry32(hashStr(key + '#' + boilIdx));
+}
+function staticRng(key) {
+  return mulberry32(hashStr('STATIC:' + key));
+}
+
+// ── Easing helpers ──
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { const c = clamp(t); return c * c * (3 - 2 * c); };
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const easeIn = (t) => Math.pow(clamp(t), 3);
+const easeOutBack = (t) => {
+  const c = clamp(t);
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
+};
+
+// ── Palette (no pure #000000 or #ffffff — warm handmade ink & paper!) ──
+const PAL = {
+  ink: '#231b2e',
+  skyTop: '#1d1c38',
+  skyMid: '#2d2b55',
+  skyLow: '#483f6b',
+  hillFar: '#27264a',
+  hillNear: '#1f233e',
+  deck: '#3b2b38',
+  deckTop: '#523b49',
+  deckLine: '#271c28',
+  mugBase: '#f6ebd9',
+  mugLight: '#fff8ec',
+  mugShade: '#d8c3a9',
+  coffee: '#4a2b24',
+  firefly: '#ffd86b',
+  fireflyCore: '#fff6cf',
+  accentCoral: '#f27878',
+  paper: '#f4ead8',
+};
+
+// ── Pre-baked paper texture (static, never jitters) ──
+const paperCanvas = document.createElement('canvas');
+paperCanvas.width = 270; paperCanvas.height = 480;
+const pctx = paperCanvas.getContext('2d');
+{
+  const r = staticRng('paper_grain');
+  const img = pctx.createImageData(270, 480);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 120 + (r() - 0.5) * 44;
+    img.data[i] = v + 6;
+    img.data[i+1] = v + 2;
+    img.data[i+2] = v - 4;
+    img.data[i+3] = 22;
+  }
+  pctx.putImageData(img, 0, 0);
+}
+
+// ── Wobbly hand-drawn path helper (boils deterministically per element) ──
+function wobblyPath(pts, closed, key, boilIdx, amp = 2.6) {
+  const r = rng(key, boilIdx);
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const [x, y] = pts[i];
+    const jx = (r() - 0.5) * amp * 2;
+    const jy = (r() - 0.5) * amp * 2;
+    if (i === 0) ctx.moveTo(x + jx, y + jy);
+    else {
+      const [px, py] = pts[i - 1];
+      const mx = (px + x) * 0.5 + (r() - 0.5) * amp * 2.2;
+      const my = (py + y) * 0.5 + (r() - 0.5) * amp * 2.2;
+      ctx.quadraticCurveTo(mx, my, x + jx, y + jy);
+    }
+  }
+  if (closed) {
+    const [lx, ly] = pts[pts.length - 1];
+    const [fx, fy] = pts[0];
+    ctx.quadraticCurveTo(
+      (lx + fx) * 0.5 + (r() - 0.5) * amp * 2,
+      (ly + fy) * 0.5 + (r() - 0.5) * amp * 2,
+      fx + (r() - 0.5) * amp,
+      fy + (r() - 0.5) * amp
+    );
+    ctx.closePath();
+  }
+}
+
+function strokeInk(pts, closed, key, boilIdx, width = 6, amp = 2.4, color = PAL.ink) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Primary ink pass
+  wobblyPath(pts, closed, key + '_p1', boilIdx, amp);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  // Faint dry second pass for handmade warmth
+  wobblyPath(pts, closed, key + '_p2', boilIdx, amp * 1.25);
+  ctx.globalAlpha *= 0.32;
+  ctx.lineWidth = width * 0.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function wobblyCirclePts(cx, cy, rx, ry, n = 14) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  return pts;
+}
+
+// ── Acted Emotion Timeline (squint-shut 0.10s -> swap -> open 0.14s + overshoot) ──
+function emotions(t, keys) {
+  let cur = keys[0][1];
+  let squint = 0;
+  let take = 0;
+  for (let i = 1; i < keys.length; i++) {
+    const kt = keys[i][0];
+    const dt = t - kt;
+    if (dt >= -0.10 && dt < 0) {
+      squint = Math.max(squint, smooth((dt + 0.10) / 0.10));
+    } else if (dt >= 0) {
+      cur = keys[i][1];
+      if (dt < 0.14) squint = Math.max(squint, 1 - smooth(dt / 0.14));
+      if (dt < 0.42) {
+        const p = dt / 0.42;
+        take = Math.sin(p * Math.PI) * (1 - p * 0.45);
+      }
+    }
+  }
+  // Natural periodic blink every ~2.6s (never frozen!)
+  const blinkPhase = (t + 0.7) % 2.6;
+  if (blinkPhase < 0.14) {
+    squint = Math.max(squint, Math.sin((blinkPhase / 0.14) * Math.PI));
+  }
+  return { mood: cur, squint: clamp(squint), take };
+}
+
+// ── Closed-form Jump helper (crouch -> launch -> arc -> land squash -> settle) ──
+function jumpArc(t, tCrouch, tLaunch, tLand, jumpH) {
+  if (t < tCrouch) return { dy: 0, sq: 1, rot: 0, airborne: false };
+  if (t < tLaunch) {
+    const p = smooth((t - tCrouch) / (tLaunch - tCrouch));
+    return { dy: p * 18, sq: lerp(1, 0.74, p), rot: lerp(0, -0.08, p), airborne: false };
+  }
+  if (t < tLand) {
+    const p = (t - tLaunch) / (tLand - tLaunch);
+    const arc = 4 * p * (1 - p);
+    const stretch = p < 0.35 ? lerp(0.76, 1.26, easeOut(p / 0.35))
+      : p < 0.75 ? lerp(1.26, 1.04, (p - 0.35) / 0.40)
+      : lerp(1.04, 1.18, (p - 0.75) / 0.25);
+    return { dy: -arc * jumpH, sq: stretch, rot: lerp(-0.18, 0.24, smooth(p)), airborne: true };
+  }
+  const dt = t - tLand;
+  if (dt < 0.55) {
+    const p = dt / 0.55;
+    const sq = 1 - 0.36 * Math.exp(-p * 5.2) * Math.cos(p * Math.PI * 2.2);
+    const rot = 0.22 * Math.exp(-p * 5.0) * Math.cos(p * Math.PI * 2.0);
+    return { dy: (1 - sq) * 45, sq, rot, airborne: false };
+  }
+  return { dy: 0, sq: 1, rot: 0, airborne: false };
+}
+
+// ── Draw Garden World (soft layered background + swaying grass + warm moon) ──
+function drawWorld(t, boilIdx, camX, camY, camZoom, fireflyPos, warmGlow) {
+  // Sky gradient (smooth 24fps)
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, PAL.skyTop);
+  sky.addColorStop(0.55, PAL.skyMid);
+  sky.addColorStop(1, PAL.skyLow);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle stars (static positions, gently twinkling at 24fps)
+  const sr = staticRng('stars_v1');
+  for (let i = 0; i < 38; i++) {
+    const sx = sr() * W;
+    const sy = sr() * H * 0.55;
+    const rad = 1.8 + sr() * 3.2;
+    const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (1.8 + sr() * 2.5) + i * 2.1));
+    ctx.fillStyle = `rgba(255, 245, 215, ${(tw * 0.75).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Soft cream moon (parallax 0.15)
+  ctx.save();
+  const mx = W * 0.76 - camX * 0.12;
+  const my = H * 0.20 - camY * 0.10;
+  const mg = ctx.createRadialGradient(mx, my, 20, mx, my, 240);
+  mg.addColorStop(0, 'rgba(255, 244, 214, 0.36)');
+  mg.addColorStop(0.45, 'rgba(255, 232, 185, 0.12)');
+  mg.addColorStop(1, 'rgba(255, 232, 185, 0)');
+  ctx.fillStyle = mg;
+  ctx.beginPath(); ctx.arc(mx, my, 240, 0, Math.PI * 2); ctx.fill();
+  const moonPts = wobblyCirclePts(mx, my, 76, 76, 16);
+  wobblyPath(moonPts, true, 'moon', boilIdx, 1.8);
+  ctx.fillStyle = '#fff5dc';
+  ctx.fill();
+  ctx.restore();
+
+  // Far hills (parallax 0.32, soft un-outlined for depth separation)
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(1 + (camZoom - 1) * 0.35, 1 + (camZoom - 1) * 0.35);
+  ctx.translate(-W / 2 - camX * 0.32, -H / 2 - camY * 0.25);
+  ctx.fillStyle = PAL.hillFar;
+  ctx.beginPath();
+  ctx.moveTo(-400, H + 300);
+  for (let x = -400; x <= W + 400; x += 120) {
+    const y = 1180 + Math.sin(x * 0.0042 + 0.8) * 110 + Math.cos(x * 0.0021) * 55;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W + 400, H + 300);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mid hills + swaying bushes (parallax 0.55)
+  ctx.fillStyle = PAL.hillNear;
+  ctx.beginPath();
+  ctx.moveTo(-400, H + 300);
+  for (let x = -400; x <= W + 400; x += 100) {
+    const y = 1310 + Math.sin(x * 0.0055 + 2.4) * 75;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W + 400, H + 300);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Main World Layer (full camera transform!)
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-W / 2 - camX, -H / 2 - camY);
+
+  // Swaying tall grass blades behind deck (per-blade seeded boil!)
+  const gr = staticRng('grass_back');
+  for (let i = 0; i < 22; i++) {
+    const gx = -120 + i * 64 + (gr() - 0.5) * 28;
+    const gh = 75 + gr() * 85;
+    const sway = Math.sin(t * 2.1 + i * 0.8) * 14;
+    const gy = 1435;
+    wobblyPath([[gx, gy], [gx + sway * 0.5, gy - gh * 0.55], [gx + sway, gy - gh]], false, 'grass_' + i, boilIdx, 1.4);
+    ctx.strokeStyle = '#26344a';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Wooden Garden Deck (ground plane at y = 1445)
+  const deckTopPts = [[-320, 1440], [200, 1438], [860, 1440], [1420, 1442], [1420, 1980], [-320, 1980]];
+  wobblyPath(deckTopPts, true, 'deck_fill', boilIdx, 2.0);
+  ctx.fillStyle = PAL.deck;
+  ctx.fill();
+
+  const deckRimPts = [[-320, 1436], [240, 1434], [840, 1436], [1420, 1438], [1420, 1485], [-320, 1485]];
+  wobblyPath(deckRimPts, true, 'deck_rim', boilIdx, 1.8);
+  ctx.fillStyle = PAL.deckTop;
+  ctx.fill();
+
+  // Warm moonlight / firefly pool reflected on wooden deck
+  if (fireflyPos) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const r = 210 + warmGlow * 140;
+    const g = ctx.createRadialGradient(fireflyPos.x, 1455, 10, fireflyPos.x, 1455, r);
+    g.addColorStop(0, `rgba(255, 212, 108, ${(0.22 + warmGlow * 0.18).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(255, 212, 108, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(fireflyPos.x, 1455, r, r * 0.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Hand-drawn deck plank lines
+  strokeInk([[-320, 1438], [320, 1436], [900, 1438], [1420, 1440]], false, 'deck_edge', boilIdx, 6, 1.8, PAL.ink);
+  for (let p = 0; p < 5; p++) {
+    const py = 1525 + p * 82;
+    strokeInk([[-320, py], [400, py + 2], [1420, py]], false, 'plank_' + p, boilIdx, 4, 1.6, PAL.deckLine);
+  }
+  ctx.restore();
+}
+
+// ── Draw Original Character: "Cangkir" (Expressive Ceramic Coffee Mug) ──
+function drawMug(cx, groundY, u, t, boilIdx, opts) {
+  const {
+    mood = 'sleepy',
+    squint = 0,
+    take = 0,
+    sq = 1,
+    rot = 0,
+    eyeDx = 0,
+    eyeDy = 0,
+    armL = 0,
+    armR = 0,
+    warmth = 0,
+    dizzy = 0,
+    mark = null,
+    markP = 0,
+  } = opts;
+
+  // Breathing idle (nobody is ever frozen!)
+  const breathe = Math.sin(t * 3.1) * 0.025;
+  const effSq = sq + breathe + take * 0.14;
+  const sx = 1 / Math.sqrt(Math.max(0.55, effSq));
+  const sy = effSq;
+
+  // Ground contact shadow (shrinks slightly when jumping!)
+  const airH = Math.max(0, 1445 - groundY);
+  const shScale = clamp(1 - airH / 520, 0.35, 1);
+  ctx.save();
+  ctx.fillStyle = 'rgba(20, 12, 28, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(cx, 1452, u * 3.6 * shScale, u * 0.72 * shScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(cx, groundY);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+
+  const w = u * 5.2;
+  const h = u * 5.6;
+  const legH = u * 1.35;
+  const bodyBot = -legH;
+  const bodyTop = bodyBot - h;
+
+  // 1. Tiny expressive legs (planted on ground!)
+  const legSwing = Math.sin(t * 9) * (airH > 10 ? 0.35 : 0);
+  strokeInk([[-w * 0.24, bodyBot + 4], [-w * 0.28 + legSwing * 28, -4], [-w * 0.42, 0]], false, 'legL', boilIdx, u * 0.36, 1.5);
+  strokeInk([[w * 0.24, bodyBot + 4], [w * 0.28 - legSwing * 28, -4], [w * 0.42, 0]], false, 'legR', boilIdx, u * 0.36, 1.5);
+
+  // 2. Mug Side Handle (right side, iconic silhouette!)
+  const hPts = [
+    [w * 0.46, bodyTop + h * 0.22],
+    [w * 0.88, bodyTop + h * 0.28],
+    [w * 0.90, bodyTop + h * 0.68],
+    [w * 0.46, bodyTop + h * 0.76],
+  ];
+  strokeInk(hPts, false, 'handle_outer', boilIdx, u * 0.62, 1.8, PAL.ink);
+  strokeInk(hPts, false, 'handle_inner', boilIdx, u * 0.34, 1.5, PAL.mugBase);
+
+  // 3. Mug Ceramic Body (wobbly off-line paint recipe: base -> light pool -> bottom shade -> ink last!)
+  const bodyPts = [
+    [-w * 0.50, bodyTop],
+    [w * 0.50, bodyTop],
+    [w * 0.46, bodyBot - u * 0.6],
+    [w * 0.32, bodyBot],
+    [-w * 0.32, bodyBot],
+    [-w * 0.46, bodyBot - u * 0.6],
+  ];
+  // Base fill (slightly offset like handmade cel paint)
+  ctx.save();
+  ctx.translate(2, 2);
+  wobblyPath(bodyPts, true, 'mug_fill', boilIdx, 2.2);
+  ctx.fillStyle = PAL.mugBase;
+  ctx.fill();
+  ctx.restore();
+
+  // Clip inside mug for light pool + bottom settle + warm firefly rim glow
+  ctx.save();
+  wobblyPath(bodyPts, true, 'mug_clip', boilIdx, 2.0);
+  ctx.clip();
+  // Top-left warm light pool
+  ctx.fillStyle = PAL.mugLight;
+  ctx.beginPath();
+  ctx.ellipse(-w * 0.24, bodyTop + h * 0.28, w * 0.38, h * 0.36, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  // Bottom darker settle
+  ctx.fillStyle = PAL.mugShade;
+  ctx.fillRect(-w * 0.6, bodyBot - h * 0.26, w * 1.2, h * 0.35);
+  // Warm golden glow cast from firefly onto ceramic!
+  if (warmth > 0.02) {
+    const wg = ctx.createRadialGradient(-w * 0.15, bodyTop, 5, -w * 0.15, bodyTop, w * 1.1);
+    wg.addColorStop(0, `rgba(255, 218, 110, ${(warmth * 0.58).toFixed(3)})`);
+    wg.addColorStop(1, 'rgba(255, 218, 110, 0)');
+    ctx.fillStyle = wg;
+    ctx.fillRect(-w, bodyTop - 20, w * 2, h + 40);
+  }
+  ctx.restore();
+
+  // Coffee rim ellipse at top
+  const rimPts = wobblyCirclePts(0, bodyTop, w * 0.50, u * 0.68, 14);
+  wobblyPath(rimPts, true, 'rim_fill', boilIdx, 1.5);
+  ctx.fillStyle = PAL.mugLight;
+  ctx.fill();
+  const coffeePts = wobblyCirclePts(0, bodyTop + u * 0.06, w * 0.40, u * 0.44, 12);
+  wobblyPath(coffeePts, true, 'coffee_fill', boilIdx, 1.4);
+  ctx.fillStyle = PAL.coffee;
+  ctx.fill();
+
+  // Warm rising steam curls (stronger when warmed by firefly!)
+  const steamAlpha = 0.22 + warmth * 0.55;
+  for (let s = 0; s < 2; s++) {
+    const sx0 = (s === 0 ? -w * 0.16 : w * 0.14);
+    const phase = (t * (0.85 + warmth * 0.55) + s * 0.5) % 1;
+    const sy0 = bodyTop - u * 0.6 - phase * u * 3.2;
+    const sw = Math.sin(phase * Math.PI * 2 + s * 2) * u * 0.42;
+    ctx.save();
+    ctx.globalAlpha = Math.sin(phase * Math.PI) * steamAlpha;
+    strokeInk(
+      [[sx0, sy0 + u * 0.9], [sx0 + sw, sy0 + u * 0.4], [sx0 - sw * 0.6, sy0]],
+      false, 'steam_' + s, boilIdx, u * 0.20, 1.4, warmth > 0.3 ? '#ffe7a8' : '#d8d4e8'
+    );
+    ctx.restore();
+  }
+
+  // Ink outline LAST (signature hand-drawn crispness!)
+  strokeInk(bodyPts, true, 'mug_ink', boilIdx, u * 0.30, 2.0, PAL.ink);
+  strokeInk(rimPts, true, 'rim_ink', boilIdx, u * 0.24, 1.6, PAL.ink);
+
+  // 4. Expressive Stick Arms (don't outline overlap on torso!)
+  const armBaseY = bodyTop + h * 0.55;
+  const laX = -w * 0.50, laY = armBaseY;
+  const laEndX = laX - u * 1.45 * Math.cos(armL);
+  const laEndY = laY - u * 1.45 * Math.sin(armL);
+  strokeInk([[laX, laY], [(laX + laEndX) * 0.5, (laY + laEndY) * 0.5 + u * 0.2], [laEndX, laEndY]], false, 'armL', boilIdx, u * 0.28, 1.5);
+  ctx.fillStyle = PAL.ink;
+  ctx.beginPath(); ctx.arc(laEndX, laEndY, u * 0.22, 0, Math.PI * 2); ctx.fill();
+
+  const raX = w * 0.48, raY = armBaseY + u * 0.2;
+  const raEndX = raX + u * 1.45 * Math.cos(armR);
+  const raEndY = raY - u * 1.45 * Math.sin(armR);
+  strokeInk([[raX, raY], [(raX + raEndX) * 0.5, (raY + raEndY) * 0.5 + u * 0.2], [raEndX, raEndY]], false, 'armR', boilIdx, u * 0.28, 1.5);
+  ctx.beginPath(); ctx.arc(raEndX, raEndY, u * 0.22, 0, Math.PI * 2); ctx.fill();
+
+  // 5. Face (eyes-first tracking + acted emotion squint-swap!)
+  const faceY = bodyTop + h * 0.46;
+  const eyeSep = w * 0.24;
+  const eyeR = u * 0.52;
+  const exOff = eyeDx * u * 0.32;
+  const eyOff = eyeDy * u * 0.28;
+
+  for (const side of [-1, 1]) {
+    const ex = side * eyeSep;
+    if (mood === 'warm_happy' && squint < 0.5) {
+      // Cozy happy crescent eyes (^ ^)
+      strokeInk([
+        [ex - eyeR * 0.9, faceY + eyeR * 0.25],
+        [ex, faceY - eyeR * 0.55],
+        [ex + eyeR * 0.9, faceY + eyeR * 0.25],
+      ], false, 'eyeH_' + side, boilIdx, u * 0.26, 1.2);
+    } else if (mood === 'dizzy' && squint < 0.5) {
+      // Comic dizzy X / spiral eyes
+      strokeInk([[ex - eyeR * 0.65, faceY - eyeR * 0.65], [ex + eyeR * 0.65, faceY + eyeR * 0.65]], false, 'dizA_' + side, boilIdx, u * 0.24, 1.2);
+      strokeInk([[ex + eyeR * 0.65, faceY - eyeR * 0.65], [ex - eyeR * 0.65, faceY + eyeR * 0.65]], false, 'dizB_' + side, boilIdx, u * 0.24, 1.2);
+    } else if (squint > 0.62) {
+      // Squint-shut transition line
+      strokeInk([[ex - eyeR * 0.85, faceY], [ex, faceY + u * 0.14], [ex + eyeR * 0.85, faceY]], false, 'eyeS_' + side, boilIdx, u * 0.26, 1.0);
+    } else {
+      // Expressive sclera + pupil (eyes-first!)
+      const openH = eyeR * (mood === 'delighted' || mood === 'surprised' ? 1.22 : mood === 'sleepy' ? 0.72 : 0.95) * (1 - squint * 0.65);
+      const ePts = wobblyCirclePts(ex, faceY, eyeR * 0.92, openH, 10);
+      wobblyPath(ePts, true, 'eyeW_' + side, boilIdx, 1.1);
+      ctx.fillStyle = PAL.mugLight;
+      ctx.fill();
+      strokeInk(ePts, true, 'eyeO_' + side, boilIdx, u * 0.20, 1.0);
+      // Pupil
+      ctx.fillStyle = PAL.ink;
+      ctx.beginPath();
+      ctx.ellipse(ex + exOff, faceY + eyOff, eyeR * 0.44, Math.min(openH * 0.68, eyeR * 0.48), 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Sleepy eyelid line
+      if (mood === 'sleepy') {
+        strokeInk([[ex - eyeR, faceY - openH * 0.45], [ex + eyeR, faceY - openH * 0.45]], false, 'lid_' + side, boilIdx, u * 0.22, 1.0);
+      }
+      // Eyebrows (checked carefully: worried vs delighted!)
+      const browY = faceY - openH - u * 0.32;
+      if (mood === 'sad') {
+        strokeInk([[ex - side * eyeR * 0.7, browY - u * 0.12], [ex + side * eyeR * 0.7, browY + u * 0.25]], false, 'br_' + side, boilIdx, u * 0.22, 1.0);
+      } else if (mood === 'delighted' || mood === 'surprised') {
+        strokeInk([[ex - eyeR * 0.7, browY - u * 0.18], [ex, browY - u * 0.36], [ex + eyeR * 0.7, browY - u * 0.14]], false, 'br_' + side, boilIdx, u * 0.22, 1.0);
+      }
+    }
+  }
+
+  // Mouth
+  const my = faceY + u * 1.15;
+  if (mood === 'sleepy') {
+    strokeInk([[-u * 0.45, my], [u * 0.45, my + u * 0.06]], false, 'm_sleep', boilIdx, u * 0.22, 1.0);
+  } else if (mood === 'delighted' || mood === 'warm_happy') {
+    strokeInk([[-u * 0.75, my - u * 0.15], [0, my + u * 0.45], [u * 0.75, my - u * 0.15]], false, 'm_hap', boilIdx, u * 0.24, 1.1);
+  } else if (mood === 'surprised') {
+    const oPts = wobblyCirclePts(0, my + u * 0.1, u * 0.36, u * 0.46, 10);
+    strokeInk(oPts, true, 'm_surp', boilIdx, u * 0.24, 1.0);
+  } else if (mood === 'dizzy') {
+    strokeInk([[-u * 0.65, my + u * 0.1], [-u * 0.2, my - u * 0.18], [u * 0.2, my + u * 0.18], [u * 0.65, my - u * 0.1]], false, 'm_diz', boilIdx, u * 0.22, 1.0);
+  } else if (mood === 'sad') {
+    strokeInk([[-u * 0.60, my + u * 0.28], [0, my - u * 0.14], [u * 0.60, my + u * 0.28]], false, 'm_sad', boilIdx, u * 0.22, 1.0);
+  }
+
+  // 6. Painted Comic Marks (!, @, heart) — arrive on arcs, NO text!
+  if (mark && markP > 0.02 && markP < 0.98) {
+    const mp = easeOutBack(clamp(markP * 3.2));
+    const fade = markP > 0.75 ? 1 - (markP - 0.75) / 0.25 : 1;
+    ctx.save();
+    ctx.globalAlpha = clamp(fade);
+    if (mark === '!') {
+      const mx = -w * 0.55 - (1 - mp) * 20;
+      const my2 = bodyTop - u * 1.6 - mp * u * 0.8;
+      strokeInk([[mx, my2 - u * 1.2], [mx + u * 0.1, my2 - u * 0.1]], false, 'bang', boilIdx, u * 0.36, 1.4, PAL.firefly);
+      ctx.fillStyle = PAL.firefly;
+      ctx.beginPath(); ctx.arc(mx + u * 0.12, my2 + u * 0.38, u * 0.24, 0, Math.PI * 2); ctx.fill();
+    } else if (mark === 'heart') {
+      const hx = w * 0.68;
+      const hy = bodyTop - u * 1.2 - markP * u * 1.6;
+      const hs = u * 0.75 * mp;
+      ctx.translate(hx, hy);
+      ctx.fillStyle = PAL.accentCoral;
+      ctx.beginPath();
+      ctx.moveTo(0, hs * 0.4);
+      ctx.bezierCurveTo(-hs * 1.2, -hs * 0.5, -hs * 0.7, -hs * 1.4, 0, -hs * 0.55);
+      ctx.bezierCurveTo(hs * 0.7, -hs * 1.4, hs * 1.2, -hs * 0.5, 0, hs * 0.4);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Dizzy orbiting sparks after tumble
+  if (dizzy > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = clamp(dizzy);
+    for (let k = 0; k < 3; k++) {
+      const a = t * 5.2 + (k * Math.PI * 2) / 3;
+      const dx = Math.cos(a) * w * 0.52;
+      const dy = bodyTop - u * 1.0 + Math.sin(a) * u * 0.45;
+      ctx.fillStyle = PAL.firefly;
+      ctx.beginPath(); ctx.arc(dx, dy, u * 0.22, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// ── Draw Glowing Golden Firefly (additive light + smooth 24fps flight trail) ──
+function drawFirefly(x, y, t, boilIdx, scale = 1) {
+  ctx.save();
+  // Additive warm light halo (smooth 24fps!)
+  ctx.globalCompositeOperation = 'lighter';
+  const pulse = 0.88 + 0.12 * Math.sin(t * 8.5);
+  const r = 135 * scale * pulse;
+  const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+  g.addColorStop(0, 'rgba(255, 246, 200, 0.92)');
+  g.addColorStop(0.28, 'rgba(255, 212, 92, 0.48)');
+  g.addColorStop(0.65, 'rgba(255, 175, 65, 0.14)');
+  g.addColorStop(1, 'rgba(255, 175, 65, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Tiny fluttering wings + core
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  const flap = Math.sin(t * 42) * 0.45;
+  ctx.fillStyle = 'rgba(255, 248, 224, 0.65)';
+  ctx.save(); ctx.rotate(-0.5 + flap);
+  ctx.beginPath(); ctx.ellipse(-12, -10, 14, 6, -0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.save(); ctx.rotate(0.5 - flap);
+  ctx.beginPath(); ctx.ellipse(12, -10, 14, 6, 0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = PAL.fireflyCore;
+  ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// ── Iris Transition (opens from cream paper, closes on character face) ──
+function drawIris(cx, cy, openP) {
+  if (openP >= 0.999) return;
+  const maxR = Math.hypot(W, H) * 0.72;
+  const rad = Math.max(0, easeOut(openP) * maxR);
+  ctx.save();
+  ctx.fillStyle = PAL.ink;
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  ctx.arc(cx, cy, rad, 0, Math.PI * 2, true);
+  ctx.fill('evenodd');
+  ctx.restore();
+}
+
+// ── Single Source of Truth Timeline (12.0s @ 24fps) ──
+window.DUR = 12.0;
+window.renderAt = function(t) {
+  const boilIdx = Math.floor(t * 12); // Hand-drawn boil on twos!
+
+  // Determine shot & smooth 24fps camera
+  let camX = 0, camY = 0, camZoom = 1.0;
+  let mugX = 480, mugY = 1445, u = 48;
+  let mugOpts = {};
+  let ff = { x: 820, y: 900, visible: false, scale: 1 };
+  let warmGlow = 0;
+
+  if (t < 3.2) {
+    // SHOT A: Cozy sleepy mug -> firefly arcs in -> eyes-first -> delighted!
+    const lt = t;
+    camZoom = lerp(1.06, 1.18, smooth(lt / 3.2)); // Creeping push-in!
+    camX = lerp(-20, 35, smooth(lt / 3.2));
+    camY = lerp(140, 110, smooth(lt / 3.2));
+    const em = emotions(lt, [[0, 'sleepy'], [2.05, 'delighted']]);
+
+    if (lt > 1.25) {
+      ff.visible = true;
+      const fp = smooth((lt - 1.25) / 1.15);
+      ff.x = lerp(1200, 740, fp) + Math.sin(lt * 3.8) * 24;
+      ff.y = lerp(680, 1010, easeOut(fp)) + Math.cos(lt * 4.2) * 18;
+    }
+    // Eyes-first tracking!
+    const lookP = smooth((lt - 1.45) / 0.35);
+    mugOpts = {
+      ...em,
+      eyeDx: lerp(0, 0.85, lookP),
+      eyeDy: lerp(0.2, -0.75, lookP),
+      armL: lerp(-0.85, 0.45, smooth((lt - 2.05) / 0.35)),
+      armR: lerp(-0.85, 0.65, smooth((lt - 2.05) / 0.35)),
+      mark: lt > 2.08 ? '!' : null,
+      markP: (lt - 2.08) / 1.0,
+    };
+  } else if (t < 6.4) {
+    // SHOT B: Wide-Medium anticipation crouch (SILENCE #1) -> jump arc -> miss & funny squash!
+    const lt = t - 3.2; // 0..3.2
+    const j = jumpArc(lt, 0.15, 0.72, 1.62, 340);
+    mugX = lerp(420, 620, smooth((lt - 0.72) / 0.90));
+    mugY = 1445 + j.dy;
+    u = 44;
+
+    // Smooth 24fps camera tracks the jump!
+    camZoom = lerp(0.94, 1.04, smooth(lt / 3.2));
+    camX = lerp(-10, 85, smooth((lt - 0.65) / 1.4));
+    camY = lerp(130, 85, smooth((lt - 0.65) / 0.6)) + j.dy * 0.22;
+
+    // Firefly zips up-left effortlessly right as mug leaps!
+    ff.visible = true;
+    const dodgeP = smooth((lt - 0.95) / 0.75);
+    ff.x = lerp(740, 290, dodgeP) + Math.sin(t * 5.2) * 18;
+    ff.y = lerp(990, 740, easeOut(dodgeP)) + Math.cos(t * 6.0) * 16;
+
+    const em = emotions(lt, [[0, 'delighted'], [1.58, 'dizzy']]);
+    mugOpts = {
+      ...em,
+      sq: j.sq,
+      rot: j.rot,
+      eyeDx: lt < 1.0 ? 0.8 : -0.7,
+      eyeDy: lt < 1.5 ? -0.8 : 0.2,
+      armL: j.airborne ? 1.15 : lt > 1.62 ? -0.95 : -0.45,
+      armR: j.airborne ? 1.25 : lt > 1.62 ? -0.95 : -0.45,
+      dizzy: lt > 1.66 ? smooth((lt - 1.66) / 0.25) : 0,
+    };
+  } else if (t < 9.2) {
+    // SHOT C: Intimate Close-Up (SILENCE #2) -> deflated sigh -> golden glow -> firefly lands on rim!
+    const lt = t - 6.4; // 0..2.8
+    mugX = 540; mugY = 1445; u = 56;
+    camZoom = lerp(1.38, 1.52, smooth(lt / 2.8));
+    camX = lerp(15, 0, smooth(lt / 2.8));
+    camY = lerp(260, 240, smooth(lt / 2.8));
+
+    // Firefly glides softly down onto the mug's left rim at lt=2.15 (t=8.55s)
+    ff.visible = true;
+    const landP = smooth((lt - 1.25) / 0.95);
+    const rimX = mugX - u * 1.4;
+    const rimY = mugY - u * 7.15;
+    ff.x = lerp(280, rimX, landP) + (1 - landP) * Math.sin(t * 4) * 20;
+    ff.y = lerp(780, rimY, easeOut(landP)) - Math.sin(landP * Math.PI) * 75;
+    warmGlow = smooth((lt - 1.35) / 1.1);
+
+    const em = emotions(lt, [[0, 'sad'], [1.95, 'surprised']]);
+    const lookUp = smooth((lt - 1.55) / 0.35);
+    mugOpts = {
+      ...em,
+      sq: lt < 1.4 ? 0.95 - smooth(lt / 1.0) * 0.05 : lerp(0.90, 1.04, smooth((lt - 1.4) / 0.6)),
+      eyeDx: lerp(0, -0.55, lookUp),
+      eyeDy: lerp(0.55, -0.90, lookUp),
+      armL: lerp(-1.1, -0.55, lookUp),
+      armR: lerp(-1.1, -0.55, lookUp),
+      warmth: warmGlow,
+    };
+  } else {
+    // SHOT D: Cozy Wide Pull-Back + Warm Happy Glow + Heart + Bookend Iris-Out
+    const lt = t - 9.2; // 0..2.8
+    mugX = 540; mugY = 1445; u = 50;
+    camZoom = lerp(1.32, 1.02, smooth(lt / 2.2));
+    camX = 0;
+    camY = lerp(210, 130, smooth(lt / 2.2));
+
+    ff.visible = true;
+    ff.x = mugX - u * 1.35;
+    ff.y = mugY - u * 7.10 + Math.sin(t * 3.1) * 4;
+    warmGlow = 1.0;
+
+    const em = emotions(lt, [[0, 'surprised'], [0.25, 'warm_happy']]);
+    mugOpts = {
+      ...em,
+      armL: lerp(-0.5, 0.35, smooth(lt / 0.6)),
+      armR: lerp(-0.5, 0.35, smooth(lt / 0.6)),
+      warmth: 1.0,
+      mark: lt > 0.55 ? 'heart' : null,
+      markP: (lt - 0.55) / 1.6,
+    };
+  }
+
+  // Draw World
+  drawWorld(t, boilIdx, camX, camY, camZoom, ff.visible ? ff : null, warmGlow);
+
+  // Draw Character & Firefly inside camera space
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-W / 2 - camX, -H / 2 - camY);
+  drawMug(mugX, mugY, u, t, boilIdx, mugOpts);
+  if (ff.visible) drawFirefly(ff.x, ff.y, t, boilIdx, ff.scale);
+  ctx.restore();
+
+  // Warm subtle paper grain overlay (handmade texture!)
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.drawImage(paperCanvas, 0, 0, W, H);
+  ctx.restore();
+
+  // Soft vignette
+  const vig = ctx.createRadialGradient(W/2, H/2, W*0.32, W/2, H/2, H*0.62);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(15, 10, 24, 0.38)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // Bookend Iris-In (0.0 -> 0.55s) & Iris-Out (11.30 -> 12.0s)
+  if (t < 0.55) drawIris(W * 0.46, H * 0.66, t / 0.55);
+  if (t > 11.25) drawIris(W * 0.50, H * 0.60, 1 - (t - 11.25) / 0.72);
+
+  return { finite: true, t, boilIdx };
+};
+
+window.READY = true;
+window.renderAt(0);
+</script>
+</body>
+</html>

@@ -1,11 +1,30 @@
+# Dependencies & virtualenvs
 node_modules/
-out/
-*.mp4
 venv/
+.venv/
 __pycache__/
+*.pyc
+
+# Secrets & local credentials (never commit)
 .env
 *.cfg
 .kaggle/
 browser/
+
+# Heavy rendered media & temporary caches (release via GitHub Releases, not git!)
+# NOTE: *.wav sengaja TIDAK di-ignore — VO source (mis. remotion/public/audio/pc7/*.wav) dilacak di repo
+*.mp4
+*.mov
+*.mkv
+*.flac
+out/
+preview/
+tmp/
+remotion-webpack-bundle-*/
+puppeteer_dev_chrome_profile-*/
+
+# OS & Editor
 .DS_Store
+Thumbs.db
+.vscode/*.log
 *.log

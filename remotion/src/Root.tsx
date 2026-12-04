@@ -1,5 +1,4 @@
 import { Composition } from "remotion";
-import { MyComposition } from "./Composition";
 import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
 import { ShipsShort, SHIPS_FRAMES } from "./videos/ships/Ships";
 import { TestBox } from "./videos/testbox/TestBox";
@@ -11,7 +10,6 @@ import { TOTAL as PC7_FRAMES } from "./videos/pc7/story";
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      <MyComposition />
       <Composition
         id="TestBox"
         component={TestBox}
